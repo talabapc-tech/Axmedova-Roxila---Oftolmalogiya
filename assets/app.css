@@ -43,7 +43,7 @@ main:focus{outline:none}
 
 /* Asosiy joylashuv */
 .layout{display:flex;align-items:flex-start;min-height:calc(100vh - var(--topbar))}
-.sidebar{width:var(--sidew);flex:none;background:var(--panel);border-right:1px solid var(--line);padding:12px 10px calc(16px + env(safe-area-inset-bottom));position:sticky;top:calc(var(--topbar) + env(safe-area-inset-top));height:calc(100vh - var(--topbar) - env(safe-area-inset-top));overflow:auto;overscroll-behavior:contain}
+.sidebar{width:var(--sidew);flex:none;background:var(--panel);border-right:1px solid var(--line);padding:12px 10px calc(16px + env(safe-area-inset-bottom));position:sticky;top:calc(var(--topbar) + env(safe-area-inset-top));height:calc(100vh - var(--topbar) - env(safe-area-inset-top));overflow:auto;overscroll-behavior:contain;transition:width .22s ease,padding .22s ease,opacity .18s ease}
 .sidebar a{display:flex;align-items:center;gap:9px;min-height:44px;padding:7px 11px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:.95rem;line-height:1.28}
 .sidebar a:hover{background:var(--soft)}
 .sidebar a.active{background:var(--brand2);color:#fff;font-weight:600}
@@ -242,7 +242,10 @@ audio{width:100%;display:block}
   .pager .btn{font-size:.9rem;padding:9px 8px}
   .testbar{bottom:env(safe-area-inset-bottom)}
 }
-@media(min-width:901px){#menuBtn{display:none}}
+@media(min-width:901px){
+  :root[data-sb="hide"] .sidebar{width:0;padding-left:0;padding-right:0;border-right:0;overflow:hidden;opacity:0}
+  :root[data-sb="hide"] main{max-width:1280px;margin:0 auto}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media print{.topbar,.sidebar,.tabs-wrap,.btns,.pager,.to-top,.read-bar,.toc{display:none!important}main{padding:0;max-width:none}.card{border:0;box-shadow:none;padding:0}}
 

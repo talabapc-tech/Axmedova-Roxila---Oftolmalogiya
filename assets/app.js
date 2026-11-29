@@ -135,7 +135,27 @@
     $("menuBtn").setAttribute("aria-expanded", "true"); pushOv("drawer");
     var a = sb.querySelector("a.active") || sb.querySelector("a"); if (a) { a.focus({ preventScroll: true }); a.scrollIntoView({ block: "center" }); }
   }
-  $("menuBtn").onclick = function () { if (overlay === "drawer") popOv(); else openDrawer(); };
+  function applyDeskSb() {
+    var hide = get("rtr-sb") === "hide";
+    document.documentElement.setAttribute("data-sb", hide ? "hide" : "show");
+    if (window.innerWidth > 900) {
+      var lbl = hide ? "Menyuni oçiş" : "Menyuni yiğiş";
+      $("menuBtn").setAttribute("data-uz-al", lbl);
+      var v = get("rtr-alpha") === "old" ? toOldUz(lbl) : lbl;
+      $("menuBtn").setAttribute("aria-label", v);
+      $("menuBtn").setAttribute("title", v);
+      $("menuBtn").setAttribute("aria-expanded", String(!hide));
+    }
+  }
+  applyDeskSb();
+  $("menuBtn").onclick = function () {
+    if (window.innerWidth > 900) {
+      put("rtr-sb", get("rtr-sb") === "hide" ? "show" : "hide");
+      applyDeskSb();
+      return;
+    }
+    if (overlay === "drawer") popOv(); else openDrawer();
+  };
   bd.onclick = popOv;
   window.addEventListener("popstate", function () {
     if (overlay) closeOv();
