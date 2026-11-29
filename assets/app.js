@@ -16,18 +16,106 @@
   function topicIx(s) { for (var i = 0; i < D.topics.length; i++) if (D.topics[i].slug === s) return i; return -1; }
   function topic(s) { var i = topicIx(s); return i < 0 ? null : D.topics[i]; }
 
-  // ---------- matn oʻlchami va rejim
-  var SIZES = [100, 115, 130], fsIx = Math.max(0, SIZES.indexOf(parseInt(get("rtr-fs2"), 10)));
+  // ---------- matn oʻlchami, rejim va alifbo
+  var SIZES = [90, 100, 115, 130];
+  var savedFs = parseInt(get("rtr-fs2"), 10);
+  var fsIx = SIZES.indexOf(savedFs);
+  if (fsIx < 0) fsIx = 1;
   function applyFs() { document.documentElement.style.setProperty("--fs", (17 * SIZES[fsIx] / 100) + "px"); put("rtr-fs2", SIZES[fsIx]); }
+  function effTheme(t) {
+    if (t === "light" || t === "dark") return t;
+    return (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  }
   function applyTheme(t) {
-    document.documentElement.setAttribute("data-theme", t); put("rtr-theme", t);
-    $("themeUse").setAttribute("href", t === "dark" ? "#i-sun" : "#i-moon");
-    $("themeBtn").setAttribute("aria-label", t === "dark" ? "Yoruğ rejim" : "Tungi rejim");
+    if (t !== "auto" && t !== "light" && t !== "dark") t = "auto";
+    put("rtr-theme", t);
+    var ef = effTheme(t);
+    document.documentElement.setAttribute("data-theme", ef);
+    $("themeUse").setAttribute("href", ef === "dark" ? "#i-sun" : "#i-moon");
+    var lbl = ef === "dark" ? "Yoruğ rejim" : "Tungi rejim";
+    $("themeBtn").setAttribute("data-uz-al", lbl);
+    $("themeBtn").setAttribute("aria-label", get("rtr-alpha") === "old" ? toOldUz(lbl) : lbl);
+  }
+
+  /* ---------- Alifbo almaştiriş (Yangi ↔ Anʼanaviy eski lotin) ---------- */
+  function toOldUz(s) {
+    if (!s) return s;
+    return s.replace(/[şçöğŞÇÖĞ]/g, function (ch, idx, str) {
+      if (ch === "ş") return "sh";
+      if (ch === "ç") return "ch";
+      if (ch === "ö") return "oʻ";
+      if (ch === "ğ") return "gʻ";
+      if (ch === "Ö") return "Oʻ";
+      if (ch === "Ğ") return "Gʻ";
+      var prev = idx > 0 ? str.charAt(idx - 1) : "";
+      var next = idx + 1 < str.length ? str.charAt(idx + 1) : "";
+      var up = function (c) { return /[A-ZÖĞŞÇ]/.test(c); };
+      var lo = function (c) { return /[a-zöğşç]/.test(c); };
+      var caps = up(next) || (up(prev) && !lo(next));
+      if (ch === "Ş") return caps ? "SH" : "Sh";
+      if (ch === "Ç") return caps ? "CH" : "Ch";
+      return ch;
+    });
+  }
+  var alphaBusy = false;
+  function hasNoConv(node) {
+    var p = node && node.nodeType === 1 ? node : node && node.parentNode;
+    while (p && p.nodeType === 1) {
+      if (p.hasAttribute("data-no-conv") || p.tagName === "SCRIPT" || p.tagName === "STYLE") return true;
+      p = p.parentNode;
+    }
+    return false;
+  }
+  function convertTree(root) {
+    if (!root || get("rtr-alpha") !== "old" || alphaBusy) return;
+    alphaBusy = true;
+    try {
+      if (root.nodeType === 3) {
+        if (!hasNoConv(root)) { var nv = toOldUz(root.nodeValue); if (nv !== root.nodeValue) root.nodeValue = nv; }
+      } else if (root.nodeType === 1) {
+        var walk = function (el) {
+          if (el.nodeType === 3) {
+            var nv = toOldUz(el.nodeValue); if (nv !== el.nodeValue) el.nodeValue = nv;
+            return;
+          }
+          if (el.nodeType !== 1 || el.hasAttribute("data-no-conv") || el.tagName === "SCRIPT" || el.tagName === "STYLE") return;
+          ["placeholder", "aria-label", "title"].forEach(function (at) {
+            var v = el.getAttribute(at);
+            if (v) { var nv = toOldUz(v); if (nv !== v) el.setAttribute(at, nv); }
+          });
+          for (var c = el.firstChild; c; c = c.nextSibling) walk(c);
+        };
+        walk(root);
+      }
+    } finally { alphaBusy = false; }
+  }
+  var origDocTitle = document.title;
+  each(document.querySelectorAll("#skip, .topbar .brand-title, .topbar .brand-sub"), function (el) { el.setAttribute("data-uz", el.textContent); });
+  each(document.querySelectorAll(".topbar [aria-label], #toTop, #lbClose"), function (el) { el.setAttribute("data-uz-al", el.getAttribute("aria-label") || ""); });
+  function syncStaticAlpha() {
+    var old = get("rtr-alpha") === "old";
+    document.title = old ? toOldUz(origDocTitle) : origDocTitle;
+    each(document.querySelectorAll("#skip, .topbar .brand-title, .topbar .brand-sub"), function (el) {
+      var orig = el.getAttribute("data-uz"); if (orig != null) el.textContent = old ? toOldUz(orig) : orig;
+    });
+    each(document.querySelectorAll(".topbar [aria-label], #toTop, #lbClose"), function (el) {
+      var orig = el.getAttribute("data-uz-al"); if (orig) el.setAttribute("aria-label", old ? toOldUz(orig) : orig);
+    });
+  }
+  if (typeof MutationObserver !== "undefined") {
+    new MutationObserver(function (muts) {
+      if (get("rtr-alpha") !== "old" || alphaBusy) return;
+      muts.forEach(function (m) {
+        if (m.type === "characterData") convertTree(m.target);
+        else if (m.addedNodes) { for (var i = 0; i < m.addedNodes.length; i++) convertTree(m.addedNodes[i]); }
+      });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
   }
   applyFs();
-  applyTheme(get("rtr-theme") || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
-  $("fontBtn").onclick = function () { fsIx = (fsIx + 1) % SIZES.length; applyFs(); };
-  $("themeBtn").onclick = function () { applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); };
+  applyTheme(get("rtr-theme") || "auto");
+  syncStaticAlpha();
+  $("fontBtn").onclick = function () { fsIx = (fsIx + 1) % SIZES.length; applyFs(); if ((location.hash || "").slice(1) === "settings") render(); };
+  $("themeBtn").onclick = function () { applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); if ((location.hash || "").slice(1) === "settings") render(); };
 
   // ---------- menyu va orqaga tugmasi
   var overlay = null, pendingHash = null;
@@ -63,7 +151,7 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && overlay) popOv(); });
 
   // ---------- rasmni kattalashtirish
-  function zoom(src, cap) { $("lbImg").src = src; $("lbImg").alt = cap || ""; $("lbCap").textContent = cap || ""; $("lightbox").hidden = false; document.body.classList.add("noscroll"); pushOv("lb"); $("lbClose").focus(); }
+  function zoom(src, cap) { $("lbImg").src = src; $("lbImg").alt = cap || ""; $("lbCap").textContent = cap || ""; convertTree($("lbCap")); $("lightbox").hidden = false; document.body.classList.add("noscroll"); pushOv("lb"); $("lbClose").focus(); }
   $("lbClose").onclick = popOv;
   $("lightbox").onclick = function (e) { if (e.target.id !== "lbImg") popOv(); };
   app.addEventListener("click", function (e) {
@@ -88,7 +176,7 @@
     D.topics.forEach(function (t, i) {
       h += '<a href="#t/' + t.slug + '/about"' + cur(t.slug === slug) + ' title="' + esc(t.title) + '"><span class="num">' + (i + 1) + '</span><span class="tt">' + esc(t.short) + "</span></a>";
     });
-    h += '<div class="nav-group">Qöşimça</div><a href="#glossary"' + cur(r === "glossary") + ">" + ic("abc") + '<span class="tt">Luğat</span></a><a href="#literature"' + cur(r === "literature") + ">" + ic("shelf") + '<span class="tt">Adabiyotlar</span></a><a href="#author"' + cur(r === "author") + ">" + ic("user") + '<span class="tt">Muallif haqida</span></a>';
+    h += '<div class="nav-group">Qöşimça</div><a href="#glossary"' + cur(r === "glossary") + ">" + ic("abc") + '<span class="tt">Luğat</span></a><a href="#literature"' + cur(r === "literature") + ">" + ic("shelf") + '<span class="tt">Adabiyotlar</span></a><a href="#author"' + cur(r === "author") + ">" + ic("user") + '<span class="tt">Muallif haqida</span></a><a href="#settings"' + cur(r === "settings") + ">" + ic("gear") + '<span class="tt">Sozlamalar</span></a>';
     sb.innerHTML = h;
   }
 
@@ -112,13 +200,16 @@
   }
   function glList(list, q) {
     // klaviaturada yozilgan o' g' sh ch ham ö ğ ş ç deb qidiriladi
-    function nq(x) { return x.toLowerCase().replace(/['`´‘’ʻʼ]/g, "'").replace(/o'/g, "ö").replace(/g'/g, "ğ").replace(/sh/g, "ş").replace(/ch/g, "ç").replace(/'(?=y)/g, ""); }
-    q = nq(q); var last = "", h = "";
+    function nq(x) { return String(x || "").toLowerCase().replace(/['`´‘’ʻʼ]/g, "'").replace(/o'/g, "ö").replace(/g'/g, "ğ").replace(/sh/g, "ş").replace(/ch/g, "ç").replace(/'(?=y)/g, ""); }
+    var raw = String(q || "").trim().toLowerCase(), norm = nq(raw), last = "", h = "";
     list.forEach(function (g) {
-      if (q && nq(g.t + " " + g.l + " " + g.d).indexOf(q) < 0) return;
+      if (raw) {
+        var hay = (g.t + " " + (g.l || "") + " " + g.d).toLowerCase();
+        if (hay.indexOf(raw) < 0 && nq(hay).indexOf(norm) < 0) return;
+      }
       var L = g.t.charAt(0);
-      if (L !== last && !q) { h += '<div class="letter">' + esc(L) + "</div>"; last = L; }
-      h += '<div class="gl-item"><b>' + esc(g.t) + "</b><br>" + esc(g.d) + "</div>";
+      if (L !== last && !raw) { h += '<div class="letter">' + esc(L) + "</div>"; last = L; }
+      h += '<div class="gl-item"><b>' + esc(g.t) + "</b>" + (g.l ? " <i>(" + esc(g.l) + ")</i>" : "") + "<br>" + esc(g.d) + "</div>";
     });
     return h || "<p>Heç narsa topilmadi.</p>";
   }
@@ -128,10 +219,10 @@
   }
   function topicRows() {
     var best = getJ("rtr-best", {});
-    return D.topics.map(function (t, i) {
+    return '<div class="trows-grid">' + D.topics.map(function (t, i) {
       var b = best[t.slug];
       return '<a class="trow" href="#t/' + t.slug + '/about"><span class="num">' + (i + 1) + '</span><span class="tbody"><span class="ttitle">' + esc(t.short) + '</span><span class="tmeta">' + esc(t.type) + " • " + t.hours + " soat" + (b != null ? ' • <span class="ok-txt">Test: ' + b + "%</span>" : "") + "</span></span>" + ic("right") + "</a>";
-    }).join("");
+    }).join("") + "</div>";
   }
 
   // ---------- umumiy sahifalar
@@ -151,6 +242,104 @@
       "</div><div>Hudud</div><div>" + esc(M.region) + "</div><div>Modul</div><div>" + esc(M.title) + "</div><div>Mutaxassislik</div><div>" + esc(M.spec_code) + " – " + esc(M.spec_name) + "</div><div>Kvalifikatsiya</div><div>" + esc(M.qualification) +
       "</div><div>Soat</div><div>" + M.hours.jami + " soat: nazariy " + M.hours.nazariy + ", amaliy " + M.hours.amaliy + ", mustaqil taʼlim " + M.hours.mustaqil + "</div></div></div>" + foot();
   };
+
+  function radioSetRow(attr, val, title, sub, active) {
+    return '<button class="set-row" ' + attr + '="' + val + '"><span class="grow"><span class="t">' + title + "</span>" + (sub ? '<span class="s">' + sub + "</span>" : "") + '</span><span class="radio-dot' + (active ? " on" : "") + '"></span></button>';
+  }
+  function swSetRow(id, title, sub, on) {
+    return '<button class="set-row" id="' + id + '" role="switch" aria-checked="' + (!!on) + '"><span class="grow"><span class="t">' + title + "</span>" + (sub ? '<span class="s">' + sub + "</span>" : "") + '</span><span class="sw' + (on ? " on" : "") + '"></span></button>';
+  }
+  P.settings = function () {
+    var al = get("rtr-alpha") || "new", th = get("rtr-theme") || "auto";
+    var exW = get("rtr-exW") !== "0", exR = get("rtr-exR") === "1";
+    var isHttp = /^https?:$/.test(location.protocol);
+    return "<h1>Sozlamalar</h1><p class=\"crumb\">Alifbo, köriniş va öqiş qulayliklari</p>" +
+      '<div class="settings-grid"><div>' +
+      '<div class="set-h">Alifbo (yozuv tizimi)</div><div class="set-list">' +
+      radioSetRow("data-al", "new", "Yangi özbek lotin alifbosi", 'Standart · <span data-no-conv>ş, ç, ö, ğ</span>', al === "new") +
+      radioSetRow("data-al", "old", "Anʼanaviy (eski) lotin alifbosi", 'Öqişga qulay muqobil · <span data-no-conv>sh, ch, oʻ, gʻ</span>', al === "old") +
+      '</div><p class="set-note">Tanlangan alifbo barça maʼruza, test, luğat, sxema va menyularga darhol qöllaniladi.</p>' +
+      '<div class="set-h">Köriniş (mavzu)</div><div class="set-list">' +
+      radioSetRow("data-th", "auto", "Tizim böyiça", "Qurilma sozlamasiga moslaşadi", th === "auto") +
+      radioSetRow("data-th", "light", "Yoruğ rejim", "", th === "light") +
+      radioSetRow("data-th", "dark", "Qoronği rejim", "", th === "dark") +
+      "</div>" +
+      '<div class="set-h">Matn ölçami</div><div class="set-list"><div class="seg-fs">' +
+      [[0, "Kiçik", "13px"], [1, "Oddiy", "15px"], [2, "Katta", "17px"], [3, "Juda katta", "18px"]].map(function (x) {
+        return '<button data-fs="' + x[0] + '" class="' + (fsIx === x[0] ? "on" : "") + '" style="font-size:' + x[2] + '">' + x[1] + "</button>";
+      }).join("") + "</div></div>" +
+      "</div><div>" +
+      '<div class="set-h">Test sozlamalari</div><div class="set-list">' +
+      swSetRow("swExW", "Xato javobda izoh körsatiş", "Tekşirişda xato savollar tagida töğri javob va qisqa izoh çiqadi", exW) +
+      swSetRow("swExR", "Töğri javobda ham izoh körsatiş", "Bilimni mustahkamlaş uçun töğri savollarda ham izoh çiqadi", exR) +
+      "</div>" +
+      (isHttp ? '<div class="set-h">Oflayn yuklab oliş</div><div class="set-list">' +
+        '<a class="set-row" href="https://github.com/talabapc-tech/Axmedova-Roxila---Oftolmalogiya/archive/refs/heads/main.zip" target="_blank" rel="noopener">' + ic("down") + '<span class="grow"><span class="t">Kompyuter uçun yuklab oliş (ZIP)</span><span class="s">Arxivni yeçib, index.html ni oçing — internetsiz işlaydi</span></span>' + ic("right") + "</a></div>" : "") +
+      '<div class="set-h">Maʼlumotlar va zaxira</div><div class="set-list">' +
+      '<button class="set-row" id="stExp">' + ic("down") + '<span class="grow"><span class="t">Natijalarni zaxiralaş (JSON)</span><span class="s">Test ballari va oxirgi darsni faylga saqlaş</span></span>' + ic("right") + "</button>" +
+      '<button class="set-row" id="stImp">' + ic("flip") + '<span class="grow"><span class="t">Zaxiradan tiklaş</span><span class="s">Avval saqlangan JSON faylni yuklaş</span></span>' + ic("right") + "</button>" +
+      '<input type="file" id="stImpF" accept="application/json,.json" hidden>' +
+      '<button class="set-row" id="stRs"><span class="grow"><span class="t" style="color:var(--bad)">Barça natijalarni tozalaş</span><span class="s" id="stRsSub">Saqlangan test natijalari öçiriladi</span></span></button>' +
+      "</div><div id=\"stMsg\"></div>" +
+      '<div class="set-h">Ilova haqida</div><div class="set-list"><a class="set-row" href="#author">' + ic("user") + '<span class="grow"><span class="t">Muallif va resurs haqida</span><span class="s">' + esc(M.author) + " · " + esc(M.org) + "</span></span>" + ic("right") + "</a></div>" +
+      "</div></div>" + foot();
+  };
+  function bindSettings() {
+    if ((location.hash || "").slice(1) !== "settings") return;
+    each(app.querySelectorAll("[data-al]"), function (b) {
+      b.onclick = function () { put("rtr-alpha", b.getAttribute("data-al")); syncStaticAlpha(); render(); };
+    });
+    each(app.querySelectorAll("[data-th]"), function (b) {
+      b.onclick = function () { applyTheme(b.getAttribute("data-th")); render(); };
+    });
+    each(app.querySelectorAll("[data-fs]"), function (b) {
+      b.onclick = function () { fsIx = +b.getAttribute("data-fs"); applyFs(); render(); };
+    });
+    var swW = $("swExW"), swR = $("swExR");
+    if (swW) swW.onclick = function () { put("rtr-exW", get("rtr-exW") === "0" ? "1" : "0"); render(); };
+    if (swR) swR.onclick = function () { put("rtr-exR", get("rtr-exR") === "1" ? "0" : "1"); render(); };
+    var exp = $("stExp");
+    if (exp) exp.onclick = function () {
+      var snap = { app: "oftalmologiya-rtr", date: new Date().toISOString(), best: getJ("rtr-best", {}), last: get("rtr-last") || "" };
+      var blob = new Blob([JSON.stringify(snap, null, 2)], { type: "application/json" });
+      var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "oftalmologiya-natijalar.json";
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 600);
+    };
+    var imp = $("stImp"), impF = $("stImpF");
+    if (imp && impF) {
+      imp.onclick = function () { impF.click(); };
+      impF.onchange = function () {
+        var f = this.files && this.files[0]; if (!f) return;
+        var rd = new FileReader();
+        rd.onload = function () {
+          try {
+            var d = JSON.parse(rd.result);
+            if (!d || typeof d !== "object") throw 0;
+            if (d.best) put("rtr-best", JSON.stringify(d.best));
+            if (d.last) put("rtr-last", String(d.last));
+            $("stMsg").innerHTML = '<div class="explain good"><b>✓ Tiklandi</b>Natijalar zaxira faylidan muvaffaqiyatli tiklandi.</div>';
+          } catch (e) {
+            $("stMsg").innerHTML = '<div class="explain bad"><b>Xatolik</b>Fayl formati notöğri. Faqat şu ilovadan saqlangan JSON faylni tanlang.</div>';
+          }
+        };
+        rd.readAsText(f);
+      };
+    }
+    var rs = $("stRs"), armed = false;
+    if (rs) rs.onclick = function () {
+      if (!armed) {
+        armed = true;
+        $("stRsSub").textContent = "Tasdiqlaş uçun yana bir marta bosing (sozlamalar saqlanib qoladi)";
+        return;
+      }
+      try { localStorage.removeItem("rtr-best"); localStorage.removeItem("rtr-last"); } catch (e) {}
+      tstate = {};
+      $("stMsg").innerHTML = '<div class="explain good"><b>✓ Tozalandi</b>Saqlangan test natijalari öçirildi.</div>';
+      armed = false;
+      $("stRsSub").textContent = "Saqlangan test natijalari öçiriladi";
+    };
+  }
 
   // ---------- mavzu sahifalari
   var V = {};
@@ -218,7 +407,7 @@
     shuffle(T.tests.map(function (_, i) { return i; }), S.seed).forEach(function (qi, n) {
       var q = T.tests[qi];
       h += '<fieldset class="q" data-q="' + qi + '" data-a="' + q.a + '"><div class="qt">' + (n + 1) + ". " + esc(q.q) + "</div>" +
-        shuffle([0, 1, 2, 3], S.seed + qi * 7).map(function (oi) { return '<label><input type="radio" name="q' + qi + '" value="' + oi + '"' + (S.ans[qi] === oi ? " checked" : "") + "><span>" + esc(q.o[oi]) + "</span></label>"; }).join("") + "</fieldset>";
+        shuffle([0, 1, 2, 3], S.seed + qi * 7).map(function (oi) { return '<label><input type="radio" name="q' + qi + '" value="' + oi + '"' + (S.ans[qi] === oi ? " checked" : "") + "><span>" + esc(q.o[oi]) + "</span></label>"; }).join("") + '<div class="q-exp"></div></fieldset>';
     });
     h += '<div id="testRes" aria-live="polite"></div><div class="testbar"><div class="cnt"><span id="tCnt"></span><div class="meter"><i id="tMeter" style="width:0"></i></div></div><button type="submit" class="btn" id="tSubmit">Tekşiriş</button><button type="button" class="btn ghost" id="tReset" hidden>Qayta yeçiş</button></div></form></section>';
     h += '<section data-p="review"' + (part === "review" ? "" : " hidden") + '><div class="card"><ol>' + T.review.map(function (q) { return "<li>" + esc(q) + "</li>"; }).join("") + "</ol></div></section>";
@@ -251,16 +440,28 @@
       S.ans[+e.target.name.slice(1)] = +e.target.value; e.target.closest(".q").classList.remove("miss"); count();
     });
     function grade() {
-      var ok = 0;
+      var ok = 0, exW = get("rtr-exW") !== "0", exR = get("rtr-exR") === "1";
       each(f.querySelectorAll(".q"), function (q) {
-        var a = q.getAttribute("data-a"), ch = q.querySelector("input:checked");
+        var qi = +q.getAttribute("data-q"), a = q.getAttribute("data-a"), ch = q.querySelector("input:checked");
+        var item = T.tests[qi] || {};
         each(q.querySelectorAll("label"), function (l) {
           var inp = l.querySelector("input"); inp.disabled = true;
           if (inp.value === a) l.classList.add("right"); else if (inp.checked) l.classList.add("wrong");
         });
-        if (ch && ch.value === a) ok++;
+        var isOk = !!(ch && ch.value === a);
+        if (isOk) ok++;
+        var box = q.querySelector(".q-exp");
+        if (box) {
+          if (!isOk && exW) {
+            box.innerHTML = '<div class="explain bad"><b>✕ Notöğri. Töğri javob: ' + esc(item.o ? item.o[+a] : "") + "</b>" + (item.e ? "<div>" + esc(item.e) + "</div>" : "") + "</div>";
+          } else if (isOk && exR && item.e) {
+            box.innerHTML = '<div class="explain good"><b>✓ Töğri!</b><div>' + esc(item.e) + "</div></div>";
+          } else {
+            box.innerHTML = "";
+          }
+        }
       });
-      var p = Math.round(ok / total * 100), g = p >= 86 ? "Aʼlo" : p >= 71 ? "Yaxşi" : p >= 55 ? "Qoniqarli" : "Yana öqib çiqing";
+      var p = total ? Math.round(ok / total * 100) : 0, g = p >= 86 ? "Aʼlo" : p >= 71 ? "Yaxşi" : p >= 55 ? "Qoniqarli" : "Yana öqib çiqing";
       $("testRes").innerHTML = '<div class="result">' + ok + " / " + total + " töğri (" + p + "%). " + g + "</div>";
       $("tSubmit").hidden = true; $("tReset").hidden = false;
       var best = getJ("rtr-best", {}); best[s] = Math.max(p, best[s] || 0); put("rtr-best", JSON.stringify(best));
@@ -447,7 +648,7 @@
       return;
     }
     if (!P[r]) r = "home";
-    renderNav(null, r); app.innerHTML = P[r](); finish(r);
+    renderNav(null, r); app.innerHTML = P[r](); bindSettings(); finish(r);
   }
   function finish(r) {
     if (pendSec) { var el = $(pendSec); pendSec = null; if (el) { el.scrollIntoView(); onScroll(); return; } }
