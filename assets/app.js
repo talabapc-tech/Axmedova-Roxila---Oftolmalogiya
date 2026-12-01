@@ -414,7 +414,7 @@
     return h + dl(s, "02_Oqitish_metodlari");
   };
   V.media = function (s, T) {
-    var h = '<div class="card video-stage" id="player"><div class="video-frame"><video id="vid" controls playsinline webkit-playsinline preload="metadata" poster="' + base(s) + 'slaydlar/slayd_01.jpg" src="' + base(s) + 'media/video.mp4"></video></div>' +
+    var h = '<div class="card video-stage" id="player"><div class="video-frame"><video id="vid" controls playsinline webkit-playsinline preload="metadata" poster="' + base(s) + 'media/poster.jpg?v=2" src="' + base(s) + 'media/video.mp4?v=2"></video></div>' +
       '<div class="player-bar"><div class="pb-title">' + ic("play") + 'Video dars</div><div class="pb-ctl">' +
       '<button class="pbtn" data-act="back" aria-label="10 soniya orqaga">' + ic("back10") + '</button>' +
       '<button class="pbtn" data-act="fwd" aria-label="10 soniya oldinga">' + ic("fwd10") + '</button>' +
@@ -422,7 +422,7 @@
       '<button class="pbtn" data-act="fs" aria-label="Butun ekran">' + ic("fs") + "</button></div></div>" +
       '<div class="speed" role="group" aria-label="Video tezligi">' + [0.75, 1, 1.25, 1.5, 2].map(function (r) { return '<button data-rate="' + r + '">' + String(r).replace(".", ",") + "×</button>"; }).join("") + "</div>" +
       '<div class="resume" id="resume" hidden><span id="resumeTxt"></span><button type="button" id="resumeBtn">Boşidan</button></div></div>';
-    h += '<div class="card audio-stage"><div class="stage-head"><h2>' + ic("audio") + 'Tinglaş</h2></div><audio controls preload="none" src="' + base(s) + 'media/audio.mp3"></audio></div>';
+    h += '<div class="card audio-stage"><div class="stage-head"><h2>' + ic("audio") + 'Tinglaş</h2></div><audio controls preload="none" src="' + base(s) + 'media/audio.mp3?v=2"></audio></div>';
     (T.interactive || []).forEach(function (k) { if (W[k]) h += W[k].html(s, T); });
     if (T.algorithms && T.algorithms.length) {
       h += '<div class="card"><h2>' + ic("steps") + 'Muolajani qadamma-qadam örganing</h2><div class="chip-row" id="algTabs">' +
