@@ -96,16 +96,6 @@
     }
   }
 
-  function mountAmbient() {
-    if (document.getElementById("eyeAmbient")) return;
-    var d = document.createElement("div");
-    d.id = "eyeAmbient";
-    d.className = "eye-ambient";
-    d.setAttribute("aria-hidden", "true");
-    d.innerHTML = '<span class="amb-ring a1"></span><span class="amb-ring a2"></span><span class="amb-ring a3"></span>';
-    document.body.insertBefore(d, document.body.firstChild);
-  }
-
   function mountBrandEye() {
     var logo = document.querySelector(".brand .logo");
     if (!logo || logo.getAttribute("data-eye-track")) return;
@@ -191,7 +181,8 @@
   }, { passive: true });
 
   function mount() {
-    mountAmbient();
+    var amb = document.getElementById("eyeAmbient");
+    if (amb) amb.remove();
     mountBrandEye();
     registerEyes();
     bindMediaStage();

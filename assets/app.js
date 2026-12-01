@@ -31,6 +31,7 @@
     put("rtr-theme", t);
     var ef = effTheme(t);
     document.documentElement.setAttribute("data-theme", ef);
+    var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", ef === "dark" ? "#000000" : "#f2f2f7");
     $("themeUse").setAttribute("href", ef === "dark" ? "#i-sun" : "#i-moon");
     var lbl = ef === "dark" ? "Yoruğ rejim" : "Tungi rejim";
     $("themeBtn").setAttribute("data-uz-al", lbl);
@@ -186,6 +187,7 @@
     var h = document.documentElement, max = h.scrollHeight - h.clientHeight, y = window.pageYOffset;
     toTop.hidden = y < 500;
     bar.style.width = max > 200 ? Math.min(100, y / max * 100) + "%" : "0";
+    $("topbar").classList.toggle("scrolled", y > 48);
   }
   window.addEventListener("scroll", onScroll, { passive: true });
 
@@ -198,6 +200,26 @@
     });
     h += '<div class="nav-group">Qöşimça</div><a href="#glossary"' + cur(r === "glossary") + ">" + ic("abc") + '<span class="tt">Luğat</span></a><a href="#literature"' + cur(r === "literature") + ">" + ic("shelf") + '<span class="tt">Adabiyotlar</span></a><a href="#author"' + cur(r === "author") + ">" + ic("user") + '<span class="tt">Muallif haqida</span></a><a href="#settings"' + cur(r === "settings") + ">" + ic("gear") + '<span class="tt">Sozlamalar</span></a>';
     sb.innerHTML = h;
+    chrome(slug, r);
+  }
+  // iOS uslubidagi "chrome": pastki tab-bar, orqaga tugmasi va qisqa sarlavha
+  function chrome(slug, r) {
+    var sec = r === "home" ? "home" : slug ? "topics" : r === "topics" ? "topics" : r === "glossary" ? "glossary" : "settings";
+    var items = [["home", "#home", "home", "Boş"], ["topics", "#topics", "list", "Mavzular"], ["glossary", "#glossary", "abc", "Luğat"], ["settings", "#settings", "gear", "Sozlamalar"]];
+    $("tabbar").innerHTML = items.map(function (x) {
+      return '<a href="' + x[1] + '"' + (x[0] === sec ? ' class="on" aria-current="page"' : "") + ">" + ic(x[2]) + "<span>" + x[3] + "</span></a>";
+    }).join("");
+    var back = $("navBack"), title = "";
+    if (slug) {
+      back.hidden = false; back.setAttribute("href", "#topics"); $("navBackTxt").textContent = "Mavzular"; title = topic(slug).short;
+    } else if (r === "author" || r === "literature") {
+      back.hidden = false; back.setAttribute("href", "#settings"); $("navBackTxt").textContent = "Sozlamalar";
+      title = r === "author" ? "Muallif haqida" : "Adabiyotlar";
+    } else {
+      back.hidden = true;
+      title = { home: M.title, topics: "Mavzular", glossary: "Luğat", settings: "Sozlamalar" }[r] || "";
+    }
+    $("tbTitle").textContent = title;
   }
 
   // ---------- umumiy boʻlaklar
@@ -206,7 +228,7 @@
     return '<div class="foot">' + ep + esc(M.author) + " • " + esc(M.org) + "</div>";
   }
   function head(s, T, tab) {
-    return '<div class="crumb">' + (topicIx(s) + 1) + "-mavzu • " + esc(T.type) + " • " + T.hours + ' soat</div><h1' + (tab === "about" ? "" : ' class="clamp"') + ' title="' + esc(T.title) + '">' + esc(T.title) + '</h1><div class="tabs-wrap"><div class="tabs" id="tabs">' +
+    return '<div class="crumb">' + (topicIx(s) + 1) + "-mavzu • " + esc(T.type) + " • " + T.hours + ' soat</div><h1 class="' + (tab === "about" ? "tl" : "tl clamp") + '" title="' + esc(T.title) + '">' + esc(T.title) + '</h1><div class="tabs-wrap"><div class="tabs" id="tabs">' +
       TABS.map(function (t) { return '<a href="#t/' + s + "/" + t[0] + '"' + (t[0] === tab ? ' class="active" aria-current="page"' : "") + ">" + ic(t[2]) + t[1] + "</a>"; }).join("") + "</div></div>";
   }
   function pager(s, tab) {
@@ -244,7 +266,7 @@
     var best = getJ("rtr-best", {});
     return '<div class="trows-grid">' + D.topics.map(function (t, i) {
       var b = best[t.slug];
-      return '<a class="trow" href="#t/' + t.slug + '/about"><span class="num">' + (i + 1) + '</span><span class="tbody"><span class="ttitle">' + esc(t.short) + '</span><span class="tmeta">' + esc(t.type) + " • " + t.hours + " soat" + (b != null ? ' • <span class="ok-txt">Test: ' + b + "%</span>" : "") + "</span></span>" + ic("right") + "</a>";
+      return '<a class="trow" href="#t/' + t.slug + '/about"><span class="num ' + (t.type === "Amaliy" ? "t-a" : "t-n") + '">' + (i + 1) + '</span><span class="tbody"><span class="ttitle">' + esc(t.short) + '</span><span class="tmeta">' + esc(t.type) + " • " + t.hours + " soat" + (b != null ? ' • <span class="ok-txt">Test: ' + b + "%</span>" : "") + "</span></span>" + ic("right") + "</a>";
     }).join("") + "</div>";
   }
 
@@ -252,13 +274,16 @@
   var P = {};
   P.home = function () {
     var last = get("rtr-last"), lt = last && topic(last.split("/")[0]);
-    var h = '<div class="hero photo"><div class="hero-txt"><h1>' + esc(M.title) + "</h1><p>Köz kasalliklarida bemorni parvariş qilişni örganiş uçun raqamli darslik</p>" +
+    var h = '<div class="hero photo"><div class="hero-txt"><div class="crumb">' + esc(M.spec_name) + " • " + esc(M.semester) + "</div><h1>" + esc(M.title) + "</h1><p>Köz kasalliklarida bemorni parvariş qilişni örganiş uçun raqamli darslik</p>" +
       '<div class="btns">' + (lt ? '<a class="btn light" href="#t/' + last + '">Davom ettiriş' + ic("right") + "</a>" : '<a class="btn light" href="#t/' + D.topics[0].slug + '/about">Boşlaş' + ic("right") + "</a>") + "</div></div>" +
       (window.EYE_FX ? window.EYE_FX.heroStage() : "") + "</div>";
-    h += '<div class="how"><div>' + ic("list") + "<b>Mavzuni tanlang</b></div><div>" + ic("play") + "<b>Öqing va köring</b></div><div>" + ic("check") + "<b>Testni yeçing</b></div></div>";
-    return h + '<h2 id="topics">Mavzular</h2>' + topicRows() + foot();
+    h += '<div class="stats"><div class="stat"><b>' + D.topics.length + "</b><span>Mavzu</span></div><div class=\"stat\"><b>" + M.hours.jami + "</b><span>Soat</span></div><div class=\"stat\"><b>" + D.topics.length + "</b><span>Video dars</span></div></div>";
+    h += '<div class="sec-h"><h2 id="topics">Mavzular</h2><a href="#topics">Hammasi</a></div>';
+    return h + topicRows() + foot();
   };
-  P.topics = P.home;
+  P.topics = function () {
+    return '<h1>Mavzular</h1><p class="crumb">' + D.topics.length + " ta mavzu • " + M.hours.jami + " soat</p>" + topicRows() + foot();
+  };
   P.glossary = function () { return '<div class="page-head"><h1>Luğat</h1>' + (window.EYE_FX ? window.EYE_FX.pair(40) : "") + '</div><div class="card">' + glBlock(D.glossary) + "</div>" + foot(); };
   P.literature = function () { return '<div class="page-head"><h1>Adabiyotlar</h1>' + (window.EYE_FX ? window.EYE_FX.eye(48, "head") : "") + '</div><div class="card"><ol>' + D.literature.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ol></div>" + foot(); };
   P.author = function () {
@@ -305,7 +330,8 @@
       '<input type="file" id="stImpF" accept="application/json,.json" hidden>' +
       '<button class="set-row" id="stRs"><span class="grow"><span class="t" style="color:var(--bad)">Barça natijalarni tozalaş</span><span class="s" id="stRsSub">Saqlangan test natijalari öçiriladi</span></span></button>' +
       "</div><div id=\"stMsg\"></div>" +
-      '<div class="set-h">Ilova haqida</div><div class="set-list"><a class="set-row" href="#author">' + ic("user") + '<span class="grow"><span class="t">Muallif va resurs haqida</span><span class="s">' + esc(M.author) + " · " + esc(M.org) + "</span></span>" + ic("right") + "</a></div>" +
+      '<div class="set-h">Ilova haqida</div><div class="set-list"><a class="set-row" href="#author">' + ic("user") + '<span class="grow"><span class="t">Muallif va resurs haqida</span><span class="s">' + esc(M.author) + " · " + esc(M.org) + "</span></span>" + ic("right") + "</a>" +
+      '<a class="set-row" href="#literature">' + ic("shelf") + '<span class="grow"><span class="t">Adabiyotlar</span><span class="s">Foydalanilgan manbalar ro‘yxati</span></span>' + ic("right") + "</a></div>" +
       "</div></div>" + foot();
   };
   function bindSettings() {
@@ -388,10 +414,15 @@
     return h + dl(s, "02_Oqitish_metodlari");
   };
   V.media = function (s, T) {
-    var vb = window.EYE_FX ? window.EYE_FX.videoBg() : "";
-    var ve = window.EYE_FX ? window.EYE_FX.eye(38, "badge") : "";
-    var h = '<div class="card video-stage">' + vb + '<div class="stage-head"><h2>' + ic("play") + "Video dars</h2>" + ve + '</div><div class="video-frame"><video controls playsinline preload="none" poster="' + base(s) + 'slaydlar/slayd_01.jpg" src="' + base(s) + 'media/video.mp4"></video></div></div>';
-    h += '<div class="card audio-stage"><div class="audio-rings" aria-hidden="true"><span></span><span></span></div><div class="stage-head"><h2>' + ic("audio") + 'Tinglaş</h2>' + (window.EYE_FX ? window.EYE_FX.eye(34, "badge") : "") + '</div><audio controls preload="none" src="' + base(s) + 'media/audio.mp3"></audio></div>';
+    var h = '<div class="card video-stage" id="player"><div class="video-frame"><video id="vid" controls playsinline webkit-playsinline preload="metadata" poster="' + base(s) + 'slaydlar/slayd_01.jpg" src="' + base(s) + 'media/video.mp4"></video></div>' +
+      '<div class="player-bar"><div class="pb-title">' + ic("play") + 'Video dars</div><div class="pb-ctl">' +
+      '<button class="pbtn" data-act="back" aria-label="10 soniya orqaga">' + ic("back10") + '</button>' +
+      '<button class="pbtn" data-act="fwd" aria-label="10 soniya oldinga">' + ic("fwd10") + '</button>' +
+      '<button class="pbtn" data-act="pip" aria-label="Kiçik oyna" hidden>' + ic("pip") + '</button>' +
+      '<button class="pbtn" data-act="fs" aria-label="Butun ekran">' + ic("fs") + "</button></div></div>" +
+      '<div class="speed" role="group" aria-label="Video tezligi">' + [0.75, 1, 1.25, 1.5, 2].map(function (r) { return '<button data-rate="' + r + '">' + String(r).replace(".", ",") + "×</button>"; }).join("") + "</div>" +
+      '<div class="resume" id="resume" hidden><span id="resumeTxt"></span><button type="button" id="resumeBtn">Boşidan</button></div></div>';
+    h += '<div class="card audio-stage"><div class="stage-head"><h2>' + ic("audio") + 'Tinglaş</h2></div><audio controls preload="none" src="' + base(s) + 'media/audio.mp3"></audio></div>';
     (T.interactive || []).forEach(function (k) { if (W[k]) h += W[k].html(s, T); });
     if (T.algorithms && T.algorithms.length) {
       h += '<div class="card"><h2>' + ic("steps") + 'Muolajani qadamma-qadam örganing</h2><div class="chip-row" id="algTabs">' +
@@ -556,6 +587,50 @@
     draw();
   }
 
+  // ---------- video pleyer: tezlik, ±10 soniya, butun ekran, oxirgi joydan davom
+  function fmt(t) { t = Math.floor(t || 0); var m = Math.floor(t / 60), x = t % 60; return m + ":" + (x < 10 ? "0" : "") + x; }
+  function bindPlayer(s) {
+    var v = $("vid"), box = $("player"); if (!v || !box) return;
+    var pk = "rtr-vpos-" + s, rate = parseFloat(get("rtr-vrate")) || 1, lastSave = 0;
+    var au = app.querySelector(".audio-stage audio"), pipBtn = box.querySelector('[data-act="pip"]');
+    function setRate(r) {
+      rate = r; v.playbackRate = r; put("rtr-vrate", String(r));
+      each(box.querySelectorAll("[data-rate]"), function (b) { var on = parseFloat(b.getAttribute("data-rate")) === r; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    }
+    setRate(rate);
+    if (pipBtn && document.pictureInPictureEnabled && v.requestPictureInPicture) pipBtn.hidden = false;
+    v.addEventListener("loadedmetadata", function () {
+      v.playbackRate = rate;
+      var p = parseFloat(get(pk));
+      if (p > 8 && v.duration && p < v.duration - 8) { v.currentTime = p; $("resumeTxt").textContent = "Oxirgi joydan davom etadi · " + fmt(p); $("resume").hidden = false; }
+    });
+    v.addEventListener("play", function () { v.playbackRate = rate; $("resume").hidden = true; if (au && !au.paused) au.pause(); });
+    v.addEventListener("timeupdate", function () { var n = Date.now(); if (n - lastSave > 3000 && v.currentTime > 1) { lastSave = n; put(pk, String(Math.floor(v.currentTime))); } });
+    v.addEventListener("ended", function () { put(pk, "0"); });
+    if (au) au.addEventListener("play", function () { if (!v.paused) v.pause(); });
+    $("resumeBtn").onclick = function () { v.currentTime = 0; put(pk, "0"); $("resume").hidden = true; };
+    box.addEventListener("click", function (e) {
+      var r = e.target.closest("[data-rate]");
+      if (r) { setRate(parseFloat(r.getAttribute("data-rate"))); return; }
+      var b = e.target.closest("[data-act]"); if (!b) return;
+      var a = b.getAttribute("data-act");
+      if (a === "back") v.currentTime = Math.max(0, v.currentTime - 10);
+      else if (a === "fwd") v.currentTime = Math.min(v.duration || 1e9, v.currentTime + 10);
+      else if (a === "fs") {
+        var rq = v.requestFullscreen || v.webkitRequestFullscreen;
+        if (rq) {
+          var pr = rq.call(v);
+          if (pr && pr.then) pr.then(function () { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {}); } catch (x) { /* qo'llab-quvvatlanmaydi */ } }, function () {});
+        } else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+      } else if (a === "pip") {
+        if (document.pictureInPictureElement) document.exitPictureInPicture(); else v.requestPictureInPicture().catch(function () {});
+      }
+    });
+    document.addEventListener("fullscreenchange", function () {
+      if (!document.fullscreenElement) { try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (x) { /* ok */ } }
+    });
+  }
+
   // ---------- interaktiv mashqlar
   var SCENE = '<svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="640" height="190" fill="#bfe3f7"/><circle cx="540" cy="58" r="30" fill="#ffd54f"/><rect y="190" width="640" height="110" fill="#8bc34a"/><path d="M270 300 L310 190 L340 190 L420 300 Z" fill="#90a4ae"/><rect x="60" y="90" width="130" height="100" fill="#ef9a9a"/><path d="M50 92 L125 40 L200 92 Z" fill="#c62828"/><rect x="105" y="130" width="40" height="60" fill="#6d4c41"/><rect x="440" y="110" width="120" height="80" fill="#fff59d"/><path d="M430 112 L500 66 L570 112 Z" fill="#6a1b9a"/><circle cx="240" cy="170" r="26" fill="#2e7d32"/><rect x="235" y="175" width="10" height="26" fill="#5d4037"/><rect x="330" y="96" width="74" height="40" rx="5" fill="#1565c0"/><text x="367" y="123" font-size="24" fill="#fff" text-anchor="middle" font-family="Arial" font-weight="700">KÖZ</text></svg>';
   var W = {};
@@ -668,7 +743,7 @@
         var at = app.querySelector("#tabs a.active"), tw = $("tabs");
         if (at && tw) tw.scrollLeft = at.offsetLeft - tw.offsetLeft - (tw.clientWidth - at.offsetWidth) / 2;
         bindSlides(s, T); bindControl(s, T); bindAlg(T);
-        if (tab === "media") (T.interactive || []).forEach(function (k) { if (W[k]) W[k].bind(); });
+        if (tab === "media") { bindPlayer(s); (T.interactive || []).forEach(function (k) { if (W[k]) W[k].bind(); }); }
         finish(r);
       });
       return;
