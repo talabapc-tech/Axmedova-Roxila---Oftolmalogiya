@@ -201,7 +201,10 @@
   }
 
   // ---------- umumiy boʻlaklar
-  function foot() { return '<div class="foot">' + esc(M.author) + " • " + esc(M.org) + "</div>"; }
+  function foot() {
+    var ep = window.EYE_FX ? '<div class="foot-eyes">' + window.EYE_FX.pair(38, "Közlar kursorni kuzatmoqda") + '</div>' : "";
+    return '<div class="foot">' + ep + esc(M.author) + " • " + esc(M.org) + "</div>";
+  }
   function head(s, T, tab) {
     return '<div class="crumb">' + (topicIx(s) + 1) + "-mavzu • " + esc(T.type) + " • " + T.hours + ' soat</div><h1' + (tab === "about" ? "" : ' class="clamp"') + ' title="' + esc(T.title) + '">' + esc(T.title) + '</h1><div class="tabs-wrap"><div class="tabs" id="tabs">' +
       TABS.map(function (t) { return '<a href="#t/' + s + "/" + t[0] + '"' + (t[0] === tab ? ' class="active" aria-current="page"' : "") + ">" + ic(t[2]) + t[1] + "</a>"; }).join("") + "</div></div>";
@@ -250,15 +253,16 @@
   P.home = function () {
     var last = get("rtr-last"), lt = last && topic(last.split("/")[0]);
     var h = '<div class="hero photo"><div class="hero-txt"><h1>' + esc(M.title) + "</h1><p>Köz kasalliklarida bemorni parvariş qilişni örganiş uçun raqamli darslik</p>" +
-      '<div class="btns">' + (lt ? '<a class="btn light" href="#t/' + last + '">Davom ettiriş' + ic("right") + "</a>" : '<a class="btn light" href="#t/' + D.topics[0].slug + '/about">Boşlaş' + ic("right") + "</a>") + "</div></div></div>";
+      '<div class="btns">' + (lt ? '<a class="btn light" href="#t/' + last + '">Davom ettiriş' + ic("right") + "</a>" : '<a class="btn light" href="#t/' + D.topics[0].slug + '/about">Boşlaş' + ic("right") + "</a>") + "</div></div>" +
+      (window.EYE_FX ? window.EYE_FX.heroStage() : "") + "</div>";
     h += '<div class="how"><div>' + ic("list") + "<b>Mavzuni tanlang</b></div><div>" + ic("play") + "<b>Öqing va köring</b></div><div>" + ic("check") + "<b>Testni yeçing</b></div></div>";
     return h + '<h2 id="topics">Mavzular</h2>' + topicRows() + foot();
   };
   P.topics = P.home;
-  P.glossary = function () { return "<h1>Luğat</h1><div class=\"card\">" + glBlock(D.glossary) + "</div>" + foot(); };
-  P.literature = function () { return '<h1>Adabiyotlar</h1><div class="card"><ol>' + D.literature.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ol></div>" + foot(); };
+  P.glossary = function () { return '<div class="page-head"><h1>Luğat</h1>' + (window.EYE_FX ? window.EYE_FX.pair(40) : "") + '</div><div class="card">' + glBlock(D.glossary) + "</div>" + foot(); };
+  P.literature = function () { return '<div class="page-head"><h1>Adabiyotlar</h1>' + (window.EYE_FX ? window.EYE_FX.eye(48, "head") : "") + '</div><div class="card"><ol>' + D.literature.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ol></div>" + foot(); };
   P.author = function () {
-    return '<h1>Muallif haqida</h1><div class="card"><div class="kv"><div>Muallif</div><div><b>' + esc(M.author) + "</b>, " + esc(M.author_role) + "</div><div>Taʼlim muassasasi</div><div>" + esc(M.org) +
+    return '<div class="page-head"><h1>Muallif haqida</h1>' + (window.EYE_FX ? window.EYE_FX.pair(44) : "") + '</div><div class="card"><div class="kv"><div>Muallif</div><div><b>' + esc(M.author) + "</b>, " + esc(M.author_role) + "</div><div>Taʼlim muassasasi</div><div>" + esc(M.org) +
       "</div><div>Hudud</div><div>" + esc(M.region) + "</div><div>Modul</div><div>" + esc(M.title) + "</div><div>Mutaxassislik</div><div>" + esc(M.spec_code) + " – " + esc(M.spec_name) + "</div><div>Kvalifikatsiya</div><div>" + esc(M.qualification) +
       "</div><div>Soat</div><div>" + M.hours.jami + " soat: nazariy " + M.hours.nazariy + ", amaliy " + M.hours.amaliy + ", mustaqil taʼlim " + M.hours.mustaqil + "</div></div></div>" + foot();
   };
@@ -384,8 +388,10 @@
     return h + dl(s, "02_Oqitish_metodlari");
   };
   V.media = function (s, T) {
-    var h = '<div class="card"><h2>' + ic("play") + "Video dars</h2>" + '<video controls playsinline preload="none" poster="' + base(s) + 'slaydlar/slayd_01.jpg" src="' + base(s) + 'media/video.mp4"></video></div>';
-    h += '<div class="card"><h2>' + ic("audio") + 'Tinglaş</h2><audio controls preload="none" src="' + base(s) + 'media/audio.mp3"></audio></div>';
+    var vb = window.EYE_FX ? window.EYE_FX.videoBg() : "";
+    var ve = window.EYE_FX ? window.EYE_FX.eye(38, "badge") : "";
+    var h = '<div class="card video-stage">' + vb + '<div class="stage-head"><h2>' + ic("play") + "Video dars</h2>" + ve + '</div><div class="video-frame"><video controls playsinline preload="none" poster="' + base(s) + 'slaydlar/slayd_01.jpg" src="' + base(s) + 'media/video.mp4"></video></div></div>';
+    h += '<div class="card audio-stage"><div class="audio-rings" aria-hidden="true"><span></span><span></span></div><div class="stage-head"><h2>' + ic("audio") + 'Tinglaş</h2>' + (window.EYE_FX ? window.EYE_FX.eye(34, "badge") : "") + '</div><audio controls preload="none" src="' + base(s) + 'media/audio.mp3"></audio></div>';
     (T.interactive || []).forEach(function (k) { if (W[k]) h += W[k].html(s, T); });
     if (T.algorithms && T.algorithms.length) {
       h += '<div class="card"><h2>' + ic("steps") + 'Muolajani qadamma-qadam örganing</h2><div class="chip-row" id="algTabs">' +
@@ -671,6 +677,7 @@
     renderNav(null, r); app.innerHTML = P[r](); bindSettings(); finish(r);
   }
   function finish(r) {
+    if (window.EYE_FX) window.EYE_FX.mount();
     if (pendSec) { var el = $(pendSec); pendSec = null; if (el) { el.scrollIntoView(); onScroll(); return; } }
     if (r !== lastRoute) { window.scrollTo(0, 0); app.focus({ preventScroll: true }); }
     lastRoute = r; onScroll();

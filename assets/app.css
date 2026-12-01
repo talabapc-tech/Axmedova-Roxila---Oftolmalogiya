@@ -348,3 +348,86 @@ fieldset.q{border:1px solid var(--line);min-width:0}
   .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
   .settings-grid .set-h:first-child{margin-top:4px}
 }
+
+/* ---- Ko'z animatsiyalari, kursorga qarovchi ko'zlar va video orqa fonlari ---- */
+.eye-svg{display:inline-block;vertical-align:middle;cursor:pointer;overflow:visible;filter:drop-shadow(0 2px 6px rgba(8,56,71,.18))}
+.eye-sclera{fill:#fff;transition:fill .2s}
+.eye-rim{fill:none;stroke:var(--brand2);stroke-width:2.6;opacity:.85}
+.eye-iris-g{will-change:transform}
+.eye-pupil{transform-origin:60px 37px;transition:transform .28s cubic-bezier(.22,.9,.32,1)}
+.eye-svg:hover .eye-pupil{transform:scale(.82)}
+.eye-svg.reflex .eye-pupil{transform:scale(.52)}
+.eye-lid{fill:var(--brand);transition:transform .12s ease-in}
+.eye-svg.blinking .eye-lid-t{transform:translateY(40px)}
+.eye-svg.blinking .eye-lid-b{transform:translateY(-40px)}
+:root[data-theme="dark"] .eye-sclera{fill:#e8f6f7}
+:root[data-theme="dark"] .eye-lid{fill:#0e4d64}
+
+.brand-eye-wrap{display:inline-flex;align-items:center;justify-content:center;width:44px;height:38px;flex:none}
+.eye-brand .eye-rim{stroke:rgba(255,255,255,.9);stroke-width:2.4}
+.eye-brand .eye-lid{fill:#0b3b4c}
+
+.eye-pair{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.page-head h1{margin-bottom:.25em}
+.foot-eyes{margin-bottom:8px;opacity:.92}
+
+/* Bosh sahifa hero ko'z sahnasi */
+.hero-eye-stage{position:relative;flex:none;width:210px;height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.hero-eye-stage .eye-hero{position:relative;z-index:2;filter:drop-shadow(0 8px 22px rgba(0,0,0,.38))}
+.hero-eye-stage .eye-rim{stroke:#9be8ef;stroke-width:2.5}
+.hero-eye-stage .eye-lid{fill:#083847}
+.eye-hint{position:relative;z-index:2;font-size:.74rem;letter-spacing:.04em;text-transform:uppercase;color:#c9f1f5;opacity:.88;user-select:none}
+.optic-ring{position:absolute;border-radius:50%;border:1.5px dashed rgba(155,232,239,.38);pointer-events:none;z-index:1}
+.optic-ring.r1{width:170px;height:170px;animation:eyeSpin 22s linear infinite}
+.optic-ring.r2{width:214px;height:214px;border-style:solid;border-color:rgba(155,232,239,.18);animation:eyePulse 4.5s ease-in-out infinite}
+.optic-scan{position:absolute;width:186px;height:186px;border-radius:50%;background:conic-gradient(from 0deg,rgba(127,211,218,.26),transparent 28%,transparent 100%);animation:eyeSpin 8s linear infinite;pointer-events:none;z-index:1}
+
+/* Video va Audio orqa fon animatsiyasi */
+.video-stage,.audio-stage{position:relative;overflow:hidden;isolation:isolate}
+.video-stage{background:linear-gradient(135deg,var(--panel) 0%,var(--soft) 100%)}
+.video-stage .stage-head,.audio-stage .stage-head{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.video-stage .stage-head h2,.audio-stage .stage-head h2{margin:0}
+.video-frame{position:relative;z-index:2;border-radius:12px;overflow:hidden;box-shadow:0 10px 28px rgba(14,77,100,.22);border:1.5px solid rgba(11,116,128,.28);background:#000}
+.video-stage.playing .video-frame{box-shadow:0 12px 34px rgba(11,116,128,.38);border-color:var(--brand2)}
+.eye-bg-stage{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.v-ring{position:absolute;border-radius:50%;border:2px solid rgba(11,116,128,.16);transition:opacity .4s,transform .4s}
+.v-ring.vr1{width:260px;height:260px;top:-90px;right:-60px;animation:eyePulse 6s ease-in-out infinite}
+.v-ring.vr2{width:340px;height:340px;bottom:-150px;left:-90px;border-style:dashed;animation:eyeSpin 34s linear infinite}
+.v-ring.vr3{width:190px;height:190px;top:38%;right:14%;border-color:rgba(214,137,16,.14);animation:eyePulse 5s ease-in-out infinite 1.2s}
+.video-stage.playing .v-ring{border-color:rgba(11,116,128,.34);animation-duration:3.5s}
+.v-eye{position:absolute;opacity:.14;pointer-events:none;transition:opacity .4s}
+.v-eye.ve1{top:14px;right:18px;transform:rotate(-8deg);animation:eyeFloat 7s ease-in-out infinite}
+.v-eye.ve2{bottom:10px;left:16px;transform:rotate(7deg);animation:eyeFloat 8.5s ease-in-out infinite reverse}
+.video-stage.playing .v-eye{opacity:.24}
+
+.audio-stage audio{position:relative;z-index:2;width:100%}
+.audio-rings{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.audio-rings span{position:absolute;right:-36px;top:50%;width:150px;height:150px;margin-top:-75px;border-radius:50%;border:2px solid rgba(11,116,128,.14);animation:eyePulse 4.8s ease-in-out infinite}
+.audio-rings span:last-child{width:220px;height:220px;margin-top:-110px;right:-70px;animation-delay:1.4s}
+.audio-stage.playing .audio-rings span{border-color:rgba(11,116,128,.34);animation-duration:2.2s}
+
+/* Sahifa bo'ylab sokin optik orqa fon */
+.eye-ambient{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.layout,.topbar{position:relative;z-index:1}
+.amb-ring{position:absolute;border-radius:50%;border:1.5px solid rgba(11,116,128,.07)}
+.amb-ring.a1{width:420px;height:420px;top:90px;right:-160px;animation:eyePulse 9s ease-in-out infinite}
+.amb-ring.a2{width:320px;height:320px;bottom:-120px;left:22%;border-style:dashed;animation:eyeSpin 50s linear infinite}
+.amb-ring.a3{width:220px;height:220px;top:48%;right:6%;border-color:rgba(214,137,16,.06);animation:eyeFloat 11s ease-in-out infinite}
+:root[data-theme="dark"] .amb-ring{border-color:rgba(127,211,218,.08)}
+
+@keyframes eyeSpin{to{transform:rotate(360deg)}}
+@keyframes eyePulse{0%,100%{transform:scale(1);opacity:.75}50%{transform:scale(1.07);opacity:1}}
+@keyframes eyeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+@media(max-width:760px){
+  .hero.photo{flex-direction:column;text-align:center}
+  .hero.photo .btns{justify-content:center}
+  .hero-eye-stage{width:170px;height:125px}
+  .optic-ring.r1{width:138px;height:138px}
+  .optic-ring.r2{width:172px;height:172px}
+}
+@media(prefers-reduced-motion:reduce){
+  .optic-ring,.optic-scan,.v-ring,.v-eye,.audio-rings span,.amb-ring{animation:none!important}
+}
+@media print{.eye-ambient,.eye-bg-stage,.audio-rings,.hero-eye-stage,.foot-eyes{display:none!important}}
