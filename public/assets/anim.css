@@ -1,0 +1,39 @@
+/* =========================================================
+   Yengil va silliq animatsiyalar (Next.js versiyasi) — Oftalmologiya
+   ========================================================= */
+:root{--ease2:cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop-in{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
+
+/* sahifa / tab almashganda elementlar ketma-ket paydo bo'ladi (faqat navigatsiyadan keyin ~1 s) */
+html[data-nav] #app>*{animation:rise .5s var(--ease2) backwards}
+html[data-nav] #app>*:nth-child(2){animation-delay:.05s}
+html[data-nav] #app>*:nth-child(3){animation-delay:.1s}
+html[data-nav] #app>*:nth-child(4){animation-delay:.15s}
+html[data-nav] #app>*:nth-child(5){animation-delay:.2s}
+html[data-nav] #app>*:nth-child(n+6){animation-delay:.25s}
+html[data-nav] .trows-grid>.trow,html[data-nav] .trow{animation:rise .5s var(--ease2) backwards}
+html[data-nav] .trow:nth-child(1){animation-delay:.08s}
+html[data-nav] .trow:nth-child(2){animation-delay:.12s}
+html[data-nav] .trow:nth-child(3){animation-delay:.16s}
+html[data-nav] .trow:nth-child(4){animation-delay:.2s}
+html[data-nav] .trow:nth-child(5){animation-delay:.24s}
+html[data-nav] .trow:nth-child(6){animation-delay:.28s}
+html[data-nav] .trow:nth-child(7){animation-delay:.32s}
+html[data-nav] .trow:nth-child(n+8){animation-delay:.36s}
+
+/* tugmalar va interaktiv elementlar */
+.btn,.chip,.trow,.icon-btn,.tabs a,.sidebar a,.tabbar a,.set-row,.seg-fs button{
+  transition:transform .18s var(--ease2),background-color .2s,box-shadow .25s,color .2s,filter .2s,border-color .2s,opacity .2s}
+.btn:active,.chip:active,.icon-btn:active,.pbtn:active{transform:scale(.96)}
+.trow:active{transform:scale(.99)}
+@media (hover:hover){
+  .btn:hover{filter:brightness(1.07)}
+  .trow:hover{transform:translateY(-2px)}
+  .sidebar a:hover{transform:translateX(2px)}
+}
+.explain{animation:rise .3s var(--ease2) backwards}
+.result{animation:pop-in .4s var(--ease2) backwards}
+.lightbox:not([hidden]){animation:fade .22s ease backwards}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){html[data-nav] *{animation:none!important}}
